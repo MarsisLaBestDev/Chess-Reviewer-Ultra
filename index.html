@@ -43,6 +43,44 @@ td{padding:2px}
 #moves button.on{background:var(--line)}
 progress{width:100%;accent-color:var(--ink)}
 [hidden]{display:none!important}
+
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+:root.over{--ease:cubic-bezier(.34,1.65,.55,1)}
+body{padding:28px 20px;background:radial-gradient(120% 80% at 50% 0,#282b30,#17181b) fixed}
+.panel{border-radius:14px;padding:18px;animation:in .5s var(--ease) both;box-shadow:0 8px 24px #0004}
+aside>.panel:nth-child(2),#results>:nth-child(2){animation-delay:.07s}#results>:nth-child(3){animation-delay:.14s}#results>:nth-child(4){animation-delay:.21s}
+button,select,input,textarea{border-radius:9px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .2s,scale .25s var(--ease),translate .25s var(--ease)}
+button:hover{translate:0 -2px}button:active{scale:.92}
+.nav button{width:46px;height:42px;padding:0}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#pp{fill:currentColor;transition:d .35s var(--ease)}
+#flip .i{transition:rotate .5s var(--ease)}
+.badge svg{width:68%;height:68%}.g svg{width:13px;height:13px}
+.g,.badge{border-radius:50%}
+.badge{animation:pop .45s var(--ease) both}
+@keyframes in{from{opacity:0;translate:0 18px}}
+@keyframes pop{from{opacity:0;scale:.2;rotate:-40deg}}
+@keyframes slide{from{opacity:0;translate:-14px 0}}
+#coach>*{animation:slide .4s var(--ease) both}#coach>:nth-child(n+3){animation-delay:.08s}
+#coach{overflow:hidden}
+#moves button{animation:slide .35s var(--ease) both;animation-delay:calc(var(--n)*18ms)}
+#fill{transition:height .6s var(--ease)}
+.head{display:flex;justify-content:space-between;align-items:center}
+.sw{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);cursor:pointer}
+.sw input{appearance:none;width:42px;height:24px;padding:0;border-radius:20px;position:relative;cursor:pointer;transition:background .3s}
+.sw input::after{content:"";position:absolute;width:16px;height:16px;border-radius:20px;background:#e4e5e7;top:3px;left:3px;transition:left .45s var(--ease),width .2s}
+.sw input:active::after{width:21px}.sw input:checked{background:#5a9e3f}.sw input:checked::after{left:21px}
+.hist{display:flex;gap:8px;margin-top:8px;animation:slide .35s var(--ease) both}
+.hist button:first-child{flex:1;justify-content:space-between;min-width:0}
+.hist small{color:var(--mute)}
+#toasts{position:fixed;right:18px;bottom:18px;width:min(300px,90vw);z-index:20}
+.toast{position:absolute;bottom:0;width:100%;display:flex;gap:10px;align-items:center;background:#34373c;border:1px solid #4a4e55;border-radius:12px;padding:11px 14px;box-shadow:0 10px 30px #0008;cursor:grab;touch-action:none;transition:translate .4s var(--ease),scale .4s var(--ease),transform .45s var(--ease),opacity .3s;animation:in .45s var(--ease)}
+.toast small{display:block;color:var(--mute)}
+#drop{position:fixed;inset:12px;border:2px dashed #999;border-radius:20px;background:#0009;display:grid;place-items:center;font-size:22px;z-index:30;pointer-events:none;opacity:0;scale:1.04;transition:opacity .25s,scale .35s var(--ease)}
+body.drag #drop{opacity:1;scale:1}
+body>img{rotate:var(--tilt,0deg);scale:1.15;filter:drop-shadow(0 14px 8px #0007);transition:rotate .15s ease-out}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -57,15 +95,15 @@ progress{width:100%;accent-color:var(--ink)}
   </div>
   <div class="name" id="bot">White</div>
   <div class="row nav">
-    <button data-go="start" aria-label="First move">⏮</button><button data-go="-1" aria-label="Previous move">◀</button>
-    <button id="play">Play</button>
-    <button data-go="1" aria-label="Next move">▶</button><button data-go="end" aria-label="Last move">⏭</button>
-    <button id="flip">Flip</button>
+    <button data-go="start" aria-label="First move"><svg class="i" viewBox="0 0 24 24"><path d="M18 6l-6 6 6 6M7 6v12"/></svg></button><button data-go="-1" aria-label="Previous move"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button id="play" class="dark" aria-label="Play or pause"><svg class="i" viewBox="0 0 24 24" stroke="none"><path id="pp" stroke="none"/></svg></button>
+    <button data-go="1" aria-label="Next move"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button data-go="end" aria-label="Last move"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M17 6v12"/></svg></button>
+    <button id="flip" aria-label="Flip board"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v15l-3-3M17 20V5l3 3"/></svg></button>
   </div>
 </section>
 <aside>
   <div class="panel">
-    <h1>Game review</h1>
+    <div class="head"><h1>Game review</h1><label class="sw">Overshoot<input type="checkbox" id="over_t"></label></div>
     <div class="row" style="margin-top:8px"><input id="user" placeholder="Chess.com username" style="flex:1;min-width:0"><button id="fetch">Load latest game</button></div>
     <textarea id="pgn" placeholder="Or paste a PGN here"></textarea>
     <div class="row">
@@ -82,8 +120,10 @@ progress{width:100%;accent-color:var(--ink)}
     <div class="panel" id="moves"></div>
     <div class="panel"><table id="summary"></table></div>
   </div>
+<div class="panel"><b>Game history</b><div id="history"></div></div>
 </aside>
 </main>
+<div id="toasts"></div><div id="drop">Drop a PGN file to review it</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
@@ -95,11 +135,12 @@ const CDN = 'https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/';
 const START = new Chess().fen();
 const V = {p:1,n:3,b:3,r:5,q:9,k:100};
 const NAME = {p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
-const GRADE = {Brilliant:['!!','#00b8a9'],Great:['!','#3d7fd9'],Best:['★','#5a9e3f'],Excellent:['👍','#77a84f'],Good:['✓','#7c9a82'],Book:['📖','#a0805f'],Forced:['→','#8a8f97'],Inaccuracy:['?!','#e0a100'],Miss:['✕','#e8664f'],Mistake:['?','#e07b1f'],Blunder:['??','#d0312d']};
+const S = d => `<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const GRADE = {Brilliant:['!!','#00b8a9'],Great:['!','#3d7fd9'],Best:[S('M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.500l6.3-.7z'),'#5a9e3f'],Excellent:[S('M7 11v9H4v-9zM7 11l5-8q3 0 2 6h6l-2 11H7'),'#77a84f'],Good:[S('M5 13l4 4L19 7'),'#7c9a82'],Book:[S('M12 6Q8 3 3 5v14q5-2 9 1 4-3 9-1V5q-5-2-9 1v14'),'#a0805f'],Forced:[S('M4 12h15M13 6l6 6-6 6'),'#8a8f97'],Inaccuracy:['?!','#e0a100'],Miss:[S('M6 6l12 12M18 6L6 18'),'#e8664f'],Mistake:['?','#e07b1f'],Blunder:['??','#d0312d']};
 const BOOK = ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3','e4 e5 Nf3 d6 d4','e4 e5 Nf3 Nf6','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4','e4 e6 d4 d5 Nc3','e4 c6 d4 d5','d4 d5 c4 e6 Nc3 Nf6','d4 d5 c4 c6 Nf3 Nf6','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6','d4 Nf6 c4 e6 Nc3 Bb4','d4 d5 Bf4','c4 e5','Nf3 d5 g3'].map(l=>l+' ');
 const $id = id => document.getElementById(id);
 
-const board = Chessboard('board',{position:START,moveSpeed:80,snapSpeed:40,pieceTheme:'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'});
+const board = Chessboard('board',{position:START,moveSpeed:260,snapSpeed:120,draggable:true,onDrop:tryMove,onSnapEnd:()=>{if(tried) board.position(tried);},pieceTheme:'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'});
 let plies=[], positions=[], cur=0, flipped=false, timer=null, run=0, engine=null, headers={};
 
 /* ---------- engine ---------- */
@@ -269,7 +310,9 @@ function go(i){
   $id('fill').style.height=win(e.cp)*100+'%';
   $id('bar').title=show(e);
   const c=$id('coach');
+  const h0=c.offsetHeight;
   c.innerHTML=cur?explain(cur-1):'<b>Review ready.</b><p>Press ▶, use your arrow keys, or click the graph.</p>';
+  c.animate([{height:h0+'px'},{height:c.offsetHeight+'px'}],{duration:350,easing:'ease-out'});
   document.querySelectorAll('#moves button').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
   const on=document.querySelector('#moves .on'), box=$id('moves');
   if(on) box.scrollTop=on.offsetTop-on.parentNode.offsetTop-box.clientHeight/2;
@@ -286,12 +329,12 @@ function go(i){
     },750);
   };
 }
-function stop(){ clearInterval(timer); timer=null; $id('play').textContent='Play'; }
+function stop(){ clearInterval(timer); timer=null; setPlay(false); }
 
 function lists(){
   $id('moves').innerHTML=plies.map((p,i)=>{
     const [icon,c]=GRADE[p.grade];
-    return (i===0||p.color==='w'?`<span>${Math.floor(p.n)}.</span>`:'')+(i===0&&p.color==='b'?'<span></span>':'')+`<button data-i="${i+1}"><span class="g" style="background:${c}">${icon}</span>${p.san}</button>`;
+    return (i===0||p.color==='w'?`<span>${Math.floor(p.n)}.</span>`:'')+(i===0&&p.color==='b'?'<span></span>':'')+`<button data-i="${i+1}" style="--n:${Math.min(i,30)}"><span class="g" style="background:${c}">${icon}</span>${p.san}</button>`;
   }).join('');
   const side=c=>plies.filter(p=>p.color===c);
   const acc=c=>{const m=side(c);return m.length?(m.reduce((t,p)=>t+p.acc,0)/m.length).toFixed(1):'–';};
@@ -303,7 +346,7 @@ function lists(){
 async function review(){
   const g=new Chess(), status=$id('status');
   if(!g.load_pgn($id('pgn').value.trim(),{sloppy:true}) || !g.history().length){ status.textContent='That PGN could not be read. Paste the full move list and try again.'; return; }
-  const id=++run; stop();
+  const id=++run; stop(); busy=false;
   headers=g.header();
   const replay=new Chess(headers.FEN||START);
   plies=g.history({verbose:true}).map(m=>{
@@ -326,8 +369,8 @@ async function review(){
     }
     positions=found;
     plies.forEach((_,i)=>grade(i));
-    lists(); $id('results').hidden=false; status.textContent=`Reviewed by ${name}`+(headers.Result?`. Result: ${headers.Result}`:''); go(0);
-  }catch(err){ status.textContent=err.message; }
+    lists(); $id('results').hidden=false; remember(); toast('Review complete',`${plies.filter(p=>p.grade==='Brilliant').length} brilliant, ${plies.filter(p=>p.grade==='Blunder').length} blunders`,'#5a9e3f',GRADE.Good[0]); status.textContent=`Reviewed by ${name}`+(headers.Result?`. Result: ${headers.Result}`:''); go(0);
+  }catch(err){ status.textContent=err.message; toast('Review failed',err.message,'#d0312d','!'); }
   prog.hidden=true;
 }
 function names(){
@@ -353,10 +396,10 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{stop(); const v
 $id('play').onclick=()=>{
   if(timer) return stop();
   if(cur>=plies.length) go(0);
-  $id('play').textContent='Pause';
+  setPlay(true);
   timer=setInterval(()=>cur<plies.length?go(cur+1):stop(),1100);
 };
-$id('flip').onclick=()=>{ flipped=!flipped; board.flip(); names(); overlay(); };
+$id('flip').onclick=e=>{ e.currentTarget.firstElementChild.style.rotate=flipped?'0deg':'180deg'; flipped=!flipped; board.flip(); names(); overlay(); };
 $id('moves').onclick=e=>{const b=e.target.closest('button'); if(b){stop(); go(+b.dataset.i);}};
 $id('graph').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(); stop(); go(Math.round((e.clientX-r.left)/r.width*plies.length));};
 addEventListener('keydown',e=>{
@@ -366,6 +409,85 @@ addEventListener('keydown',e=>{
 });
 addEventListener('resize',()=>{fit();overlay();});
 fit();
+
+/* ---------- extras ---------- */
+var tried=null, busy=false;
+function setPlay(on){
+  const d=on?'M7 5L10 5L10 19L7 19ZM14 5L17 5L17 19L14 19Z':'M7 5L13 8.5L13 15.5L7 19ZM13 8.5L19 12L19 12L13 15.5Z';
+  $id('pp').setAttribute('d',d); $id('pp').style.d=`path("${d}")`;
+}
+setPlay(false);
+
+function tryMove(from,to){
+  tried=null;
+  if(busy||!positions.length||timer) return 'snapback';
+  const g=new Chess(cur?plies[cur-1].after:plies[0].before), s=g.turn()==='w'?1:-1;
+  const m=g.move({from,to,promotion:'q'});
+  if(!m) return 'snapback';
+  tried=g.fen(); busy=true; $id('over').innerHTML='';
+  const base=positions[cur].lines[0], id=run;
+  analyse(tried,+$id('depth').value).then(res=>{
+    busy=false; if(id!==run) return;
+    const e=res.lines[0], side=cp=>s>0?win(cp):1-win(cp), loss=side(base.cp)-side(e.cp);
+    const k=loss<.02?'Excellent':loss<.05?'Good':loss<.1?'Inaccuracy':loss<.2?'Mistake':'Blunder';
+    toast(`Your ${m.san}: ${k}`,`Evaluation ${show(e)}. Press an arrow to return.`,GRADE[k][1],GRADE[k][0]);
+    $id('fill').style.height=win(e.cp)*100+'%';
+  });
+}
+addEventListener('pointermove',e=>document.body.style.setProperty('--tilt',Math.max(-22,Math.min(22,e.movementX*1.6))+'deg'));
+
+function layout(){
+  const box=$id('toasts'), open=box.matches(':hover');
+  [...box.children].reverse().forEach((t,i)=>{
+    t.style.translate=`0 ${-i*(open?t.offsetHeight+8:10)}px`;
+    t.style.scale=open?1:1-i*.05; t.style.zIndex=9-i;
+  });
+}
+function toast(title,sub,color,icon){
+  const t=document.createElement('div'); t.className='toast';
+  t.innerHTML=`<span class="g" style="background:${color}">${icon}</span><div><b></b><small></small></div>`;
+  t.querySelector('b').textContent=title; t.querySelector('small').textContent=sub;
+  const box=$id('toasts'); box.append(t);
+  if(box.children.length>4) box.firstChild.remove();
+  const bye=dir=>{t.style.transform=`translateX(${dir*420}px) rotate(${dir*14}deg)`; t.style.opacity=0; setTimeout(()=>{t.remove();layout();},350);};
+  let x0=null,dx=0,v=0,last=0;
+  t.onpointerdown=e=>{x0=last=e.clientX; t.setPointerCapture(e.pointerId); t.style.transition='none';};
+  t.onpointermove=e=>{if(x0===null) return; dx=e.clientX-x0; v=e.clientX-last; last=e.clientX; t.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`;};
+  t.onpointerup=t.onpointercancel=()=>{x0=null; t.style.transition=''; if(Math.abs(dx)>90||Math.abs(v)>12) bye(Math.sign(dx)); else t.style.transform=''; dx=v=0;};
+  setTimeout(()=>{if(x0===null) bye(1);},5000);
+  layout();
+}
+$id('toasts').onmouseenter=$id('toasts').onmouseleave=layout;
+
+const load=()=>{try{return JSON.parse(localStorage.getItem('reviews'))||[];}catch(e){return [];}};
+const save=list=>{try{localStorage.setItem('reviews',JSON.stringify(list));}catch(e){} history_();};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+function remember(){
+  const pgn=$id('pgn').value;
+  save([{pgn,w:headers.White||'White',b:headers.Black||'Black',r:headers.Result||'',d:new Date().toLocaleDateString()},...load().filter(g=>g.pgn!==pgn)].slice(0,20));
+}
+function history_(){
+  $id('history').innerHTML=load().map((g,i)=>`<div class="hist" style="animation-delay:${i*40}ms"><button data-open="${i}"><span>${esc(g.w)} vs ${esc(g.b)}</span><small>${esc(g.r)} ${esc(g.d)}</small></button><button data-del="${i}" aria-label="Delete">${GRADE.Miss[0]}</button></div>`).join('')||'<p style="color:var(--mute)">Reviewed games show up here.</p>';
+}
+$id('history').onclick=e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.del){const l=load(); l.splice(+b.dataset.del,1); save(l);}
+  else{$id('pgn').value=load()[+b.dataset.open].pgn; review(); scrollTo({top:0,behavior:'smooth'});}
+};
+history_();
+
+const sw=$id('over_t');
+try{sw.checked=localStorage.getItem('overshoot')!=='0';}catch(e){sw.checked=true;}
+const ease=()=>{document.documentElement.classList.toggle('over',sw.checked); try{localStorage.setItem('overshoot',sw.checked?'1':'0');}catch(e){}};
+sw.onchange=ease; ease();
+
+addEventListener('dragover',e=>{e.preventDefault(); document.body.classList.add('drag');});
+addEventListener('dragleave',e=>{if(!e.relatedTarget) document.body.classList.remove('drag');});
+addEventListener('drop',async e=>{
+  e.preventDefault(); document.body.classList.remove('drag');
+  const f=e.dataTransfer.files[0], text=f?await f.text():e.dataTransfer.getData('text');
+  if(text){$id('pgn').value=text; review();}
+});
 </script>
 </body>
 </html>
