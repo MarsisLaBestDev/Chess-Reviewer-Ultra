@@ -22,7 +22,7 @@ textarea{width:100%;height:90px;margin:8px 0;resize:vertical}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .stage{display:flex;gap:8px;align-items:flex-start}
 #bar{width:18px;background:#0e0f11;position:relative;overflow:hidden;flex:none}
-#bar{width:28px;border-radius:14px}#bar svg{width:100%;height:100%;display:block}#fill{fill:#e4e5e7}#back{fill:#8d929a}
+#bar{width:20px;border-radius:6px}#fill{position:absolute;bottom:0;width:100%;height:50%;background:#e4e5e7;transition:height .9s cubic-bezier(.4,0,.2,1)}
 .wrap{flex:1;min-width:0}
 .holder{position:relative}
 .board-b72b1{border:0!important}
@@ -81,6 +81,11 @@ button:hover{translate:0 -2px}button:active{scale:.92}
 body.drag #drop{opacity:1;scale:1}
 body>img{rotate:var(--tilt,0deg);scale:1.15;filter:drop-shadow(0 14px 8px #0007);transition:rotate .15s ease-out}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.dead svg{animation:fall .7s .8s cubic-bezier(.5,0,.3,1.4) both}
+@keyframes fall{to{rotate:90deg}}
+#moments button{width:100%;justify-content:flex-start;margin-top:6px}
+#moments small{margin-left:auto;color:var(--mute)}
+#quiz button{margin:8px 6px 0 0}
 </style>
 </head>
 <body>
@@ -88,7 +93,7 @@ body>img{rotate:var(--tilt,0deg);scale:1.15;filter:drop-shadow(0 14px 8px #0007)
 <section>
   <div class="name" id="top">Black</div>
   <div class="stage">
-    <div id="bar"><svg viewBox="0 0 30 100" preserveAspectRatio="none"><path id="back"/><path id="fill"/></svg></div>
+    <div id="bar"><div id="fill"></div></div>
     <div class="wrap">
       <div class="holder"><div id="board"></div><div id="over"></div></div>
     </div>
@@ -109,18 +114,22 @@ body>img{rotate:var(--tilt,0deg);scale:1.15;filter:drop-shadow(0 14px 8px #0007)
     <div class="row">
       <button class="dark" id="go">Review game</button>
       <select id="depth" aria-label="Engine depth"><option value="10">Fast</option><option value="13" selected>Normal</option><option value="16">Deep</option></select>
-      <button id="sample">Try a sample</button>
+      <button id="sample">Try a sample</button><button id="share">Copy link</button>
     </div>
     <p id="status" style="color:var(--mute);margin-top:8px" aria-live="polite"></p>
     <progress id="prog" value="0" hidden></progress>
   </div>
+  <div class="panel row"><button id="retry">Retry mistakes</button><button id="deck">Practice deck</button></div>
+  <div class="panel" id="quiz" hidden></div>
   <div id="results" hidden>
     <div class="panel" id="coach"></div>
+    <div class="panel" id="moments"></div>
     <div class="panel"><svg id="graph" viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>
     <div class="panel" id="moves"></div>
     <div class="panel"><table id="summary"></table></div>
   </div>
 <div class="panel"><b>Game history</b><div id="history"></div></div>
+<div class="panel" id="patterns"></div>
 </aside>
 </main>
 <div id="toasts"></div><div id="drop">Drop a PGN file to review it</div>
@@ -136,7 +145,7 @@ const START = new Chess().fen();
 const V = {p:1,n:3,b:3,r:5,q:9,k:100};
 const NAME = {p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
 const S = d => `<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-const GRADE = {Brilliant:[S('M8 5v9M8 18.5v.5M16 5v9M16 18.5v.5'),'#00b8a9'],Great:[S('M12 5v9M12 18.5v.5'),'#3d7fd9'],Best:[S('M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.5l6.3-.7z'),'#5a9e3f'],Excellent:[S('M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 2 2.6l-2.3 8a2 2 0 0 1-2 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z'),'#77a84f'],Good:[S('M5 13l4 4L19 7'),'#7c9a82'],Book:[S('M12 6Q8 3 3 5v14q5-2 9 1 4-3 9-1V5q-5-2-9 1v14'),'#a0805f'],Forced:[S('M4 12h15M13 6l6 6-6 6'),'#8a8f97'],Inaccuracy:[S('M4 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M7.5 18.5v.5M17 5v9M17 18.5v.5'),'#e0a100'],Miss:[S('M6 6l12 12M18 6L6 18'),'#e8664f'],Mistake:[S('M8.5 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M12.0 18.5v.5'),'#e07b1f'],Blunder:[S('M3 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M6.5 18.5v.5M14 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M17.5 18.5v.5'),'#d0312d']};
+const GRADE = {Checkmate:[S('M10 4L8 20M16 4l-2 16M5 9h15M4 15h15'),'#7b4fd6'],'Missed mate':[S('M5 20h14M5 17L3 7l5 4 4-7 4 7 5-4-2 10z'),'#c2477f'],Brilliant:[S('M8 5v9M8 18.5v.5M16 5v9M16 18.5v.5'),'#00b8a9'],Great:[S('M12 5v9M12 18.5v.5'),'#3d7fd9'],Best:[S('M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.5l6.3-.7z'),'#5a9e3f'],Excellent:[S('M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 2 2.6l-2.3 8a2 2 0 0 1-2 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z'),'#77a84f'],Good:[S('M5 13l4 4L19 7'),'#7c9a82'],Book:[S('M12 6Q8 3 3 5v14q5-2 9 1 4-3 9-1V5q-5-2-9 1v14'),'#a0805f'],Forced:[S('M4 12h15M13 6l6 6-6 6'),'#8a8f97'],Inaccuracy:[S('M4 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M7.5 18.5v.5M17 5v9M17 18.5v.5'),'#e0a100'],Miss:[S('M6 6l12 12M18 6L6 18'),'#e8664f'],Mistake:[S('M8.5 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M12.0 18.5v.5'),'#e07b1f'],Blunder:[S('M3 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M6.5 18.5v.5M14 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M17.5 18.5v.5'),'#d0312d']};
 const BOOK = ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3','e4 e5 Nf3 d6 d4','e4 e5 Nf3 Nf6','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4','e4 e6 d4 d5 Nc3','e4 c6 d4 d5','d4 d5 c4 e6 Nc3 Nf6','d4 d5 c4 c6 Nf3 Nf6','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6','d4 Nf6 c4 e6 Nc3 Bb4','d4 d5 Bf4','c4 e5','Nf3 d5 g3'].map(l=>l+' ');
 const $id = id => document.getElementById(id);
 
@@ -154,7 +163,7 @@ function boot(make){
     w.onmessage=e=>{
       const line=String(e.data);
       if(line.startsWith('id name ')) name=line.slice(8).split(' by ')[0];
-      if(line==='uciok'){ clearTimeout(t); w.postMessage('setoption name MultiPV value 2'); ok({w,name}); }
+      if(line==='uciok'){ clearTimeout(t); w.postMessage('setoption name MultiPV value 3'); ok({w,name}); }
     };
     w.postMessage('uci');
   });
@@ -232,7 +241,17 @@ function grade(i){
   else if(isBest) g='Best';
   else if(p.loss>=.1 && w1<=.6 && prev && ['Mistake','Blunder'].includes(prev.grade)) g='Miss';
   else g = p.loss<.02?'Excellent':p.loss<.05?'Good':p.loss<.1?'Inaccuracy':p.loss<.2?'Mistake':'Blunder';
-  p.grade=g; p.threat=threat; p.sac=sacrifice;
+  if(p.san.endsWith('#')) g='Checkmate';
+  else if(best.mate!==undefined && best.cp*s>0 && !(after.mate!==undefined && after.cp*s>0)) g='Missed mate';
+  // routine moves get no icon
+  p.quiet=['Excellent','Good','Forced'].includes(g)||(g==='Best'&&!!p.captured&&!!prev&&prev.to===p.to);
+  p.grade=g; p.threat=threat;
+  const of=l=>s>0?win(l.cp):1-win(l.cp), lines=a.lines.filter(l=>l.pv[0]);
+  p.ok=lines.filter(l=>w0-of(l)<.05).map(l=>l.pv[0]);
+  // a simpler alternative when the top move is quiet
+  const mv=u=>uci(new Chess(p.before),u), loud=m=>m.captured||/[+#]/.test(m.san)||/[kq]/.test(m.flags)||('nb'.includes(m.piece)&&/[18]/.test(m.from[1]));
+  const top=p.best&&mv(p.best);
+  p.easy=top&&!loud(top)?lines.slice(1).filter(l=>w0-of(l)<.04).map(l=>mv(l.pv[0])).find(m=>m&&loud(m)&&m.san!==p.san):null; p.sac=sacrifice;
   p.acc = Math.max(0,Math.min(100,103.17*Math.exp(-4.354*p.loss)-3.17));
 }
 
@@ -252,13 +271,18 @@ function explain(i){
   const p=plies[i], a=positions[i].lines[0], b=positions[i+1].lines[0];
   const me=p.color==='w'?'White':'Black', them=p.color==='w'?'Black':'White', s=p.color==='w'?1:-1;
   const bm = uci(new Chess(p.before),p.best);
-  const bad = ['Inaccuracy','Miss','Mistake','Blunder'].includes(p.grade);
+  const bad = ['Missed mate','Inaccuracy','Miss','Mistake','Blunder'].includes(p.grade);
   const t=[];
   if(p.grade==='Brilliant') t.push(`A real sacrifice. ${them} can take material, but the engine shows ${me} stays ${b.cp*s>100?'clearly ahead':'in good shape'}.`);
   if(p.grade==='Great') t.push('This was the one move that kept your position. Every alternative was much worse.');
   if(p.grade==='Best') t.push(`The engine’s first choice. It ${ideas(bm,p.before)}.`);
   if(p.grade==='Book') t.push('A known opening move.');
   if(p.grade==='Forced') t.push('The only legal move.');
+  if(p.grade==='Checkmate') t.push(`Checkmate. ${them}’s king has no way out.`);
+  const f=p.after.split(' '); f[1]=p.color; f[3]='-';
+  const hit=new Chess(f.join(' ')).moves({square:p.to,verbose:true}).filter(m=>m.captured&&m.captured!=='k'&&V[m.captured]>V[p.piece]).map(m=>NAME[m.captured]);
+  if(p.san.includes('+')) hit.unshift('king');
+  if(!bad&&hit.length>1) t.push(`Your ${NAME[p.piece]} forks the ${hit.join(' and ')}.`);
   if(['Excellent','Good'].includes(p.grade)) t.push(`A solid move. ${bm.san} was slightly more precise.`);
   if(bad){
     if(b.mate && b.cp*s<0) t.push(`This allows ${them} to force mate in ${Math.abs(b.mate)}: ${sanLine(p.after,b.pv,7).join(' ')}.`);
@@ -269,8 +293,11 @@ function explain(i){
     const reply=sanLine(p.after,b.pv,5); if(reply.length) t.push(`${them}’s best follow-up: ${reply.join(' ')}.`);
   }
   const [icon,c]=GRADE[p.grade];
-  let h=`<div class="row"><span class="g" style="background:${c}">${icon}</span><b>${Math.floor(p.n)}${p.color==='w'?'.':'…'} ${p.san} is ${p.grade==='Best'?'the best move':p.grade==='Book'?'a book move':p.grade.toLowerCase()}</b></div><p style="color:var(--mute)">Evaluation ${show(a)} to ${show(b)}</p><p>${t.join(' ')}</p>`;
+  let h=`<div class="row">${p.quiet?'':`<span class="g" style="background:${c}">${icon}</span>`}<b>${Math.floor(p.n)}${p.color==='w'?'.':'…'} ${p.san} is ${p.grade==='Best'?'the best move':p.grade==='Book'?'a book move':p.grade==='Missed mate'?'a missed mate':p.grade.toLowerCase()}</b></div><p style="color:var(--mute)">Evaluation ${show(a)} to ${show(b)}</p><p>${t.join(' ')}</p>`;
   if(p.san!==bm.san && p.grade!=='Forced' && p.grade!=='Book') h+=`<p style="margin-top:8px"><b>Better: ${bm.san}</b>, which ${ideas(bm,p.before)}. Line: ${sanLine(p.before,a.pv,6).join(' ')}</p><button id="line" style="margin-top:8px">Show better line</button>`;
+  if(p.clock!==undefined) h+=`<p style="color:var(--mute)">${Math.round(p.spent)}s spent, ${Math.round(p.clock)}s left${p.flag?`. <b>${p.flag}</b>`:''}</p>`;
+  if(bad&&p.easy) h+=`<p>Easier to find and nearly as good: <b>${p.easy.san}</b>.</p>`;
+  if(bad) h+=`<button id="punish" style="margin-top:8px">Why is this bad?</button>`;
   return h;
 }
 
@@ -284,11 +311,15 @@ function arrow(u,color){
 function overlay(){
   let h='';
   const p=plies[cur-1];
-  if(p&&p.grade){
+  const badge=(sq,bg,icon,cls='')=>{const [x,y]=xy(sq); return `<div class="badge ${cls}" style="left:${Math.min(96.7,(x+1)*12.5)}%;top:${Math.max(3.3,y*12.5)}%;background:${bg}">${icon}</div>`;};
+  if(p&&p.grade&&!p.quiet){
     if(p.loss>=.02) h+=`<svg viewBox="0 0 8 8">${arrow(p.best,'#5a9e3f')}</svg>`;
-    const [x,y]=xy(p.to), [icon,c]=GRADE[p.grade];
-    h+=`<div class="badge" style="left:${Math.min(96.7,(x+1)*12.5)}%;top:${Math.max(3.3,y*12.5)}%;background:${c}">${icon}</div>`;
+    const [icon,c]=GRADE[p.grade];
+    h+=badge(p.to,c,icon);
   }
+  if(p&&p.grade==='Checkmate') new Chess(p.after).board().forEach((row,y)=>row.forEach((q,x)=>{
+    if(q&&q.type==='k'&&q.color!==p.color) h+=badge('abcdefgh'[x]+(8-y),'#d0312d',S('M12 2v7M9 5h6M7 21h10M8 21c-7-6-3-14 4-9 7-5 11 3 4 9'),'dead');
+  }));
   $id('over').innerHTML=h;
 }
 function fit(){
@@ -302,11 +333,12 @@ function graph(){
   $id('graph').innerHTML=`<polygon fill="#c4c7cc" points="0,100 ${pts} 100,100"/><path d="M0 50H100" stroke="#999" stroke-width=".5"/><path d="M${cur/n*100} 0V100" stroke="#d0312d" vector-effect="non-scaling-stroke" stroke-width="2"/>`;
 }
 function go(i){
+  closeQuiz();
   const was=cur;
   cur=Math.max(0,Math.min(plies.length,i));
   if(cur!==was) later(plies[cur>was?cur-1:cur]);
   board.position(cur?plies[cur-1].after:(plies[0]?plies[0].before:START));
-  overlay();
+  overlay(); names();
   if(!positions.length) return;
   const e=positions[cur].lines[0];
   setBar(win(e.cp));
@@ -319,6 +351,7 @@ function go(i){
   const on=document.querySelector('#moves .on'), box=$id('moves');
   if(on) box.scrollTop=on.offsetTop-on.parentNode.offsetTop-box.clientHeight/2;
   graph();
+  const why=$id('punish'); if(why) why.onclick=punish;
   const line=$id('line');
   if(line) line.onclick=()=>{
     stop(); $id('over').innerHTML='';
@@ -337,13 +370,30 @@ function stop(){ clearInterval(timer); timer=null; setPlay(false); }
 function lists(){
   $id('moves').innerHTML=plies.map((p,i)=>{
     const [icon,c]=GRADE[p.grade];
-    return (i===0||p.color==='w'?`<span>${Math.floor(p.n)}.</span>`:'')+(i===0&&p.color==='b'?'<span></span>':'')+`<button data-i="${i+1}" style="--n:${Math.min(i,30)}"><span class="g" style="background:${c}">${icon}</span>${p.san}</button>`;
+    return (i===0||p.color==='w'?`<span>${Math.floor(p.n)}.</span>`:'')+(i===0&&p.color==='b'?'<span></span>':'')+`<button data-i="${i+1}" style="--n:${Math.min(i,30)}">${p.quiet?'':`<span class="g" style="background:${c}">${icon}</span>`}${p.san}</button>`;
   }).join('');
   const side=c=>plies.filter(p=>p.color===c);
   const acc=c=>{const m=side(c);return m.length?(m.reduce((t,p)=>t+p.acc,0)/m.length).toFixed(1):'–';};
   $id('summary').innerHTML=`<tr><td><b>White</b></td><td></td><td><b>Black</b></td></tr><tr style="font-size:22px;font-weight:800"><td>${acc('w')}</td><td style="font-size:14px">Accuracy</td><td>${acc('b')}</td></tr>`+
     Object.entries(GRADE).map(([g,[icon,c]])=>`<tr><td>${side('w').filter(p=>p.grade===g).length}</td><td><span class="g" style="background:${c}">${icon}</span> ${g}</td><td>${side('b').filter(p=>p.grade===g).length}</td></tr>`).join('');
 }
+
+function moments(){
+  const turn=plies.reduce((t,p)=>p.loss>t.loss?p:t,plies[0]);
+  const big=['Brilliant','Great','Checkmate','Missed mate','Miss','Mistake','Blunder'];
+  $id('moments').innerHTML='<b>Key moments</b>'+(plies.map((p,i)=>{
+    if(!big.includes(p.grade)) return '';
+    const [icon,c]=GRADE[p.grade];
+    return `<button data-i="${i+1}"><span class="g" style="background:${c}">${icon}</span>${Math.floor(p.n)}${p.color==='w'?'.':'…'} ${p.san}<small>${p===turn&&p.loss>=.1?'Turning point':p.grade}</small></button>`;
+  }).join('')||'<p>A steady game with no big swings.</p>');
+  const phase=phaseOf;
+  const avg=a=>a.length?(a.reduce((t,x)=>t+x,0)/a.length).toFixed(0):'–';
+  const clamp=v=>Math.max(-1000,Math.min(1000,v));
+  const acpl=c=>avg(plies.flatMap((p,i)=>p.color===c?[Math.max(0,(clamp(positions[i].lines[0].cp)-clamp(positions[i+1].lines[0].cp))*(c==='w'?1:-1))]:[]));
+  const row=(label,f)=>`<tr><td>${f('w')}</td><td>${label}</td><td>${f('b')}</td></tr>`;
+  $id('summary').insertAdjacentHTML('beforeend',['Opening','Middlegame','Endgame'].map(n=>row(n+' accuracy',c=>avg(plies.filter(p=>p.color===c&&phase(p)===n).map(p=>p.acc)))).join('')+row('Avg. centipawn loss',acpl));
+}
+$id('moments').onclick=e=>{const b=e.target.closest('button'); if(b){stop(); go(+b.dataset.i);}};
 
 /* ---------- controls ---------- */
 async function review(){
@@ -371,14 +421,17 @@ async function review(){
       if(id!==run) return;
     }
     positions=found;
-    plies.forEach((_,i)=>grade(i));
-    lists(); $id('results').hidden=false; remember(); toast('Review complete',`${plies.filter(p=>p.grade==='Brilliant').length} brilliant, ${plies.filter(p=>p.grade==='Blunder').length} blunders`,'#5a9e3f',GRADE.Good[0]); status.textContent=`Reviewed by ${name}`+(headers.Result?`. Result: ${headers.Result}`:''); go(0);
+    plies.forEach((_,i)=>grade(i)); timing(); addToDeck();
+    lists(); moments(); $id('results').hidden=false; remember(); toast('Review complete',`${plies.filter(p=>p.grade==='Brilliant').length} brilliant, ${plies.filter(p=>p.grade==='Blunder').length} blunders`,'#5a9e3f',GRADE.Good[0]); status.textContent=`Reviewed by ${name}`+(headers.Result?`. Result: ${headers.Result}`:''); go(0);
   }catch(err){ status.textContent=err.message; toast('Review failed',err.message,'#d0312d',GRADE.Great[0]); }
   prog.hidden=true;
 }
 function names(){
   const w=(headers.White||'White')+(headers.WhiteElo?` (${headers.WhiteElo})`:''), b=(headers.Black||'Black')+(headers.BlackElo?` (${headers.BlackElo})`:'');
-  $id('top').textContent=flipped?w:b; $id('bot').textContent=flipped?b:w;
+  const fen=plies[cur-1]?.after||plies[0]?.before||START;
+  const lead=[...fen.split(' ')[0]].reduce((t,c)=>{const v=V[c.toLowerCase()]; return !v||v>9?t:t+(c===c.toUpperCase()?v:-v);},0);
+  const W=w+(lead>0?`  +${lead}`:''), B=b+(lead<0?`  +${-lead}`:'');
+  $id('top').textContent=flipped?W:B; $id('bot').textContent=flipped?B:W;
 }
 $id('go').onclick=review;
 $id('sample').onclick=()=>{ $id('pgn').value='[White "Morphy"]\n[Black "Duke and Count"]\n\n1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5 10.Nxb5 cxb5 11.Bxb5+ Nbd7 12.O-O-O Rd8 13.Rxd7 Rxd7 14.Rd1 Qe6 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8# 1-0'; review(); };
@@ -422,6 +475,7 @@ function setPlay(on){
 setPlay(false);
 
 function tryMove(from,to){
+  if(quiz) return answer(from,to);
   tried=null;
   if(busy||!positions.length||timer) return 'snapback';
   const g=new Chess(cur?plies[cur-1].after:plies[0].before), s=g.turn()==='w'?1:-1;
@@ -464,11 +518,11 @@ function toast(title,sub,color,icon){
 $id('toasts').onmouseenter=$id('toasts').onmouseleave=layout;
 
 const load=()=>{try{return JSON.parse(localStorage.getItem('reviews'))||[];}catch(e){return [];}};
-const save=list=>{try{localStorage.setItem('reviews',JSON.stringify(list));}catch(e){} history_();};
+const save=list=>{try{localStorage.setItem('reviews',JSON.stringify(list));}catch(e){} history_(); patterns();};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
 function remember(){
   const pgn=$id('pgn').value;
-  save([{pgn,w:headers.White||'White',b:headers.Black||'Black',r:headers.Result||'',d:new Date().toLocaleDateString()},...load().filter(g=>g.pgn!==pgn)].slice(0,20));
+  save([{pgn,w:headers.White||'White',b:headers.Black||'Black',r:headers.Result||'',d:new Date().toLocaleDateString(),st:{w:stats('w'),b:stats('b')}},...load().filter(g=>g.pgn!==pgn)].slice(0,20));
 }
 function history_(){
   $id('history').innerHTML=load().map((g,i)=>`<div class="hist" style="animation-delay:${i*40}ms"><button data-open="${i}"><span>${esc(g.w)} vs ${esc(g.b)}</span><small>${esc(g.r)} ${esc(g.d)}</small></button><button data-del="${i}" aria-label="Delete">${GRADE.Miss[0]}</button></div>`).join('')||'<p style="color:var(--mute)">Reviewed games show up here.</p>';
@@ -486,35 +540,24 @@ const ease=()=>{document.documentElement.classList.toggle('over',sw.checked); tr
 sw.onchange=ease; ease();
 
 /* ---------- sound ---------- */
-const CC='https://images.chesscomfiles.com/chess-themes/sounds/_MP3_/default/', UI='https://cdn.jsdelivr.net/npm/uisfx/sounds/minimal/';
-const bank=Object.fromEntries(Object.entries({move:CC+'move-self.mp3',capture:CC+'capture.mp3',notify:CC+'notify.mp3',hover:UI+'hover.mp3',click:UI+'press.mp3'}).map(([k,u])=>{const a=new Audio(u); a.preload='auto'; return [k,a];}));
+const CC='https://images.chesscomfiles.com/chess-themes/sounds/_MP3_/default/', UI='https://cdn.jsdelivr.net/gh/Calinou/kenney-interface-sounds@master/addons/kenney_interface_sounds/';
+const bank=Object.fromEntries(Object.entries({move:CC+'move-self.mp3',capture:CC+'capture.mp3',notify:CC+'notify.mp3',hover:UI+'tick_001.wav',click:UI+'click_001.wav'}).map(([k,u])=>{const a=new Audio(u); a.preload='auto'; return [k,a];}));
 function sfx(k,vol=1){
   if(!$id('snd_t').checked) return;
   const a=bank[k].cloneNode(); a.volume=vol; a.play().catch(()=>{});
 }
 var soundTimer;
 // play when the piece lands
-function later(m){ clearTimeout(soundTimer); if(m) soundTimer=setTimeout(()=>sfx(m.captured?'capture':'move'),420); }
+function later(m){ clearTimeout(soundTimer); if(m) soundTimer=setTimeout(()=>sfx(m.san.endsWith('#')?'notify':m.captured?'capture':'move'),420); }
 const HOT='button,select,input[type=checkbox],#graph,.toast';
-addEventListener('pointerover',e=>{const el=e.target.closest(HOT); if(el&&!el.contains(e.relatedTarget)) sfx('hover',.35);});
+addEventListener('pointerover',e=>{const el=e.target.closest(HOT); if(el&&!el.contains(e.relatedTarget)) sfx('hover',.2);});
 addEventListener('click',e=>{if(e.target.closest(HOT)) sfx('click',.6);},true);
 try{$id('snd_t').checked=localStorage.getItem('sound')!=='0';}catch(e){}
 $id('snd_t').onchange=e=>{try{localStorage.setItem('sound',e.target.checked?'1':'0');}catch(x){}};
 
-/* ---------- smoothness and liquid bar ---------- */
+/* ---------- smoothness and eval bar ---------- */
 $.easing.swing=t=>t<.5?4*t*t*t:1-Math.pow(2-2*t,3)/2;
-var level=.5, target=.5, vel=0, then=0;
-function setBar(v){ target=v; }
-function liquid(t){
-  const dt=Math.min(.033,(t-then)/1000||.016), calm=matchMedia('(prefers-reduced-motion:reduce)').matches; then=t;
-  vel+=((target-level)*30-vel*($id('over_t').checked?3.5:9))*dt; level+=vel*dt;
-  if(calm){level=target; vel=0;}
-  const amp=calm?0:.4+Math.min(2.4,Math.abs(vel)*8);
-  const wave=(shift,speed)=>{let d='M0 100'; for(let x=0;x<=30;x+=3) d+=`L${x} ${100-level*100+Math.sin(x/30*6.28+t*speed+shift)*amp}`; return d+'L30 100Z';};
-  $id('fill').setAttribute('d',wave(0,.0025)); $id('back').setAttribute('d',wave(2,-.0035));
-  requestAnimationFrame(liquid);
-}
-requestAnimationFrame(liquid);
+function setBar(v){ $id('fill').style.height=v*100+'%'; }
 for(const [id,d] of [['go','M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.5l6.3-.7z'],['fetch','M12 3v12M7 10l5 5 5-5M5 21h14'],['sample','M8 5v14l11-7z']]) $id(id).insertAdjacentHTML('afterbegin',S(d));
 
 addEventListener('dragover',e=>{e.preventDefault(); document.body.classList.add('drag');});
@@ -524,6 +567,146 @@ addEventListener('drop',async e=>{
   const f=e.dataTransfer.files[0], text=f?await f.text():e.dataTransfer.getData('text');
   if(text){$id('pgn').value=text; review();}
 });
+
+/* ---------- time ---------- */
+function phaseOf(p){
+  const m=[...p.before.split(' ')[0].replace(/[pk\d\/]/gi,'')].reduce((t,c)=>t+V[c.toLowerCase()],0);
+  return m<=13?'Endgame':p.n<=10?'Opening':'Middlegame';
+}
+const BAD=['Mistake','Blunder','Miss','Missed mate'];
+function timing(){
+  const c=[...$id('pgn').value.matchAll(/%clk\s+([\d:.]+)/g)].map(m=>m[1].split(':').reduce((t,x)=>t*60+ +x,0));
+  const tc=headers.TimeControl||'';
+  if(c.length!==plies.length||tc.includes('/')) return;
+  const [base,inc=0]=tc.split('+').map(Number), prev={};
+  plies.forEach((p,i)=>{
+    p.clock=c[i]; p.spent=Math.max(0,(prev[p.color]??(base||c[i]))-c[i]+inc); prev[p.color]=c[i];
+    p.flag=!BAD.includes(p.grade)?'':c[i]<Math.max(20,(base||0)*.1)?'Time trouble':p.spent<=3?'Played too fast':'';
+  });
+}
+
+/* ---------- patterns ---------- */
+function stats(c){
+  const m=plies.filter(p=>p.color===c), hung={}, ph={};
+  m.forEach(p=>{
+    if(BAD.includes(p.grade)&&p.threat.gain>=2){const t=NAME[p.threat.move.captured]; hung[t]=(hung[t]||0)+1;}
+    (ph[phaseOf(p)]??=[]).push(p.acc);
+  });
+  return {hung,ph,blunders:m.filter(p=>p.grade==='Blunder').length,rushed:m.filter(p=>p.flag).length};
+}
+function patterns(){
+  const games=load().filter(g=>g.st), count={};
+  games.forEach(g=>[g.w,g.b].forEach(n=>count[n]=(count[n]||0)+1));
+  const me=Object.keys(count).sort((a,b)=>count[b]-count[a])[0];
+  const mine=games.filter(g=>g.w===me||g.b===me).map(g=>g.st[g.w===me?'w':'b']);
+  let h='<b>Your patterns</b>';
+  if(mine.length<2) h+='<p>Review two or more of your games to see patterns.</p>';
+  else{
+    const hung={}, ph={}; let bl=0, rush=0;
+    mine.forEach(x=>{bl+=x.blunders; rush+=x.rushed; for(const k in x.hung) hung[k]=(hung[k]||0)+x.hung[k]; for(const k in x.ph) (ph[k]??=[]).push(...x.ph[k]);});
+    const piece=Object.keys(hung).sort((a,b)=>hung[b]-hung[a])[0];
+    const weak=Object.entries(ph).map(([k,a])=>[k,a.reduce((t,v)=>t+v,0)/a.length]).sort((a,b)=>a[1]-b[1])[0];
+    h+=`<p>${esc(me)}, over ${mine.length} games: ${(bl/mine.length).toFixed(1)} blunders per game.</p>`;
+    if(piece) h+=`<p>You most often leave your ${piece} hanging (${hung[piece]} times).</p>`;
+    if(weak) h+=`<p>Your weakest phase is the ${weak[0].toLowerCase()} (${weak[1].toFixed(0)} accuracy).</p>`;
+    if(rush) h+=`<p>${rush} mistakes came from rushing or time trouble.</p>`;
+  }
+  $id('patterns').innerHTML=h;
+}
+patterns();
+
+/* ---------- punishment ---------- */
+function punish(){
+  stop();
+  const p=plies[cur-1], g=new Chess(p.after), pv=positions[cur].lines[0].pv.slice(0,3);
+  const draw=list=>$id('over').innerHTML=`<svg viewBox="0 0 8 8">${list.join('')}</svg>`;
+  board.position(p.after);
+  let k=0;
+  const step=()=>{
+    const u=pv[k++];
+    if(!u){ timer=setTimeout(()=>{stop(); go(cur);},1500); return; }
+    draw([arrow(u,'#d0312d')]);
+    timer=setTimeout(()=>{
+      const turn=g.turn(), m=uci(g,u); if(!m) return;
+      board.position(g.fen()); later(m);
+      const f=g.fen().split(' '); f[1]=turn; f[3]='-';
+      draw(new Chess(f.join(' ')).moves({square:m.to,verbose:true}).filter(x=>x.captured).map(x=>arrow(x.from+x.to,'#e07b1f')));
+      timer=setTimeout(step,1300);
+    },900);
+  };
+  step();
+}
+
+/* ---------- retry and deck ---------- */
+var quiz=null;
+const DAY=864e5;
+const getDeck=()=>{try{return JSON.parse(localStorage.getItem('deck'))||[];}catch(e){return [];}};
+const setDeck=d=>{try{localStorage.setItem('deck',JSON.stringify(d.slice(-100)));}catch(e){}};
+function addToDeck(){
+  const u=$id('user').value.trim().toLowerCase(), mine=(headers.White||'').toLowerCase()===u?'w':(headers.Black||'').toLowerCase()===u?'b':null;
+  const d=getDeck();
+  plies.forEach(p=>{
+    if(['Blunder','Missed mate'].includes(p.grade)&&(!mine||p.color===mine)&&!d.some(x=>x.fen===p.before))
+      d.push({fen:p.before,best:p.best,ok:p.ok,played:p.san,due:Date.now()+2*DAY,streak:0});
+  });
+  setDeck(d);
+}
+function startQuiz(items,deck){
+  if(!items.length) return toast('Nothing to practice',deck?'Blunders get added after each review.':'Review a game with mistakes first.','#8a8f97',GRADE.Good[0]);
+  closeQuiz(); stop();
+  quiz={items,deck,k:0,was:flipped};
+  ask();
+}
+function ask(){
+  const q=quiz.items[quiz.k], black=q.fen.split(' ')[1]==='b';
+  quiz.done=quiz.helped=false; tried=null;
+  flipped=black; board.orientation(black?'black':'white'); board.position(q.fen); $id('over').innerHTML='';
+  $id('results').hidden=true; $id('quiz').hidden=false;
+  $id('quiz').innerHTML=`<b>Position ${quiz.k+1} of ${quiz.items.length}</b><p>${black?'Black':'White'} to move. ${esc(q.played)} was played. Drag a better move.</p><button data-q="show">Show answer</button><button data-q="next">Next</button><button data-q="stop">Stop</button>`;
+}
+function grade_(ok){
+  if(!quiz.deck) return;
+  const d=getDeck(), x=d.find(x=>x.fen===quiz.items[quiz.k].fen); if(!x) return;
+  x.streak=ok?x.streak+1:0; x.due=Date.now()+(ok?3*x.streak:1)*DAY; setDeck(d);
+}
+function answer(from,to){
+  const q=quiz.items[quiz.k], g=new Chess(q.fen), m=g.move({from,to,promotion:'q'});
+  if(!m||quiz.done) return 'snapback';
+  if(!q.ok.some(u=>u.startsWith(from+to))){ quiz.helped=true; toast('Not that one',`${m.san} isn't good enough. Try again.`,'#d0312d',GRADE.Miss[0]); return 'snapback'; }
+  quiz.done=true; tried=g.fen(); later(m); grade_(!quiz.helped);
+  toast('Correct',`${m.san} works. Press Next.`,'#5a9e3f',GRADE.Good[0]);
+}
+function closeQuiz(){
+  if(!quiz) return;
+  flipped=quiz.was; board.orientation(flipped?'black':'white'); quiz=null;
+  $id('quiz').hidden=true; $id('results').hidden=!positions.length;
+}
+$id('quiz').onclick=e=>{
+  const a=e.target.closest('button')?.dataset.q; if(!a||!quiz) return;
+  if(a==='show'){ quiz.helped=true; $id('over').innerHTML=`<svg viewBox="0 0 8 8">${arrow(quiz.items[quiz.k].best,'#5a9e3f')}</svg>`; }
+  else if(a==='next'&&quiz.k<quiz.items.length-1){ if(!quiz.done) grade_(false); quiz.k++; ask(); }
+  else go(cur);
+};
+$id('retry').onclick=()=>startQuiz(plies.filter(p=>BAD.includes(p.grade)).map(p=>({fen:p.before,best:p.best,ok:p.ok,played:p.san})));
+$id('deck').onclick=()=>{const d=getDeck(), due=d.filter(x=>x.due<=Date.now()); startQuiz(due.length?due:d,true);};
+
+/* ---------- share links ---------- */
+const pipe=async(bytes,stream)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+$id('share').onclick=async()=>{
+  const pgn=$id('pgn').value.trim();
+  if(!pgn) return toast('No game yet','Load or paste a game first.','#8a8f97',GRADE.Good[0]);
+  const z=await pipe(new TextEncoder().encode(pgn),new CompressionStream('deflate-raw'));
+  history.replaceState(null,'','#g='+btoa(String.fromCharCode(...z)).replace(/\+/g,'-').replace(/\//g,'_'));
+  try{ await navigator.clipboard.writeText(location.href); toast('Link copied','Anyone with it can open this review.','#5a9e3f',GRADE.Good[0]); }
+  catch(e){ toast('Link ready','Copy it from the address bar.','#e0a100',GRADE.Good[0]); }
+};
+if(location.hash.startsWith('#g=')) (async()=>{
+  try{
+    const raw=atob(location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/'));
+    $id('pgn').value=new TextDecoder().decode(await pipe(Uint8Array.from(raw,c=>c.charCodeAt(0)),new DecompressionStream('deflate-raw')));
+    review();
+  }catch(e){ $id('status').textContent='That share link is broken. Ask for a new one.'; }
+})();
 </script>
 </body>
 </html>
