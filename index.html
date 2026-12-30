@@ -22,7 +22,7 @@ textarea{width:100%;height:90px;margin:8px 0;resize:vertical}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .stage{display:flex;gap:8px;align-items:flex-start}
 #bar{width:18px;background:#0e0f11;position:relative;overflow:hidden;flex:none}
-#fill{position:absolute;bottom:0;width:100%;height:50%;background:#d5d7da}
+#bar{width:28px;border-radius:14px}#bar svg{width:100%;height:100%;display:block}#fill{fill:#e4e5e7}#back{fill:#8d929a}
 .wrap{flex:1;min-width:0}
 .holder{position:relative}
 .board-b72b1{border:0!important}
@@ -58,14 +58,14 @@ button:hover{translate:0 -2px}button:active{scale:.92}
 #flip .i{transition:rotate .5s var(--ease)}
 .badge svg{width:68%;height:68%}.g svg{width:13px;height:13px}
 .g,.badge{border-radius:50%}
-.badge{animation:pop .45s var(--ease) both}
+.badge{animation:pop .45s .45s var(--ease) both}.badge svg,.g svg{stroke-width:3}
 @keyframes in{from{opacity:0;translate:0 18px}}
 @keyframes pop{from{opacity:0;scale:.2;rotate:-40deg}}
 @keyframes slide{from{opacity:0;translate:-14px 0}}
 #coach>*{animation:slide .4s var(--ease) both}#coach>:nth-child(n+3){animation-delay:.08s}
 #coach{overflow:hidden}
 #moves button{animation:slide .35s var(--ease) both;animation-delay:calc(var(--n)*18ms)}
-#fill{transition:height .6s var(--ease)}
+
 .head{display:flex;justify-content:space-between;align-items:center}
 .sw{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);cursor:pointer}
 .sw input{appearance:none;width:42px;height:24px;padding:0;border-radius:20px;position:relative;cursor:pointer;transition:background .3s}
@@ -88,7 +88,7 @@ body>img{rotate:var(--tilt,0deg);scale:1.15;filter:drop-shadow(0 14px 8px #0007)
 <section>
   <div class="name" id="top">Black</div>
   <div class="stage">
-    <div id="bar"><div id="fill"></div></div>
+    <div id="bar"><svg viewBox="0 0 30 100" preserveAspectRatio="none"><path id="back"/><path id="fill"/></svg></div>
     <div class="wrap">
       <div class="holder"><div id="board"></div><div id="over"></div></div>
     </div>
@@ -103,7 +103,7 @@ body>img{rotate:var(--tilt,0deg);scale:1.15;filter:drop-shadow(0 14px 8px #0007)
 </section>
 <aside>
   <div class="panel">
-    <div class="head"><h1>Game review</h1><label class="sw">Overshoot<input type="checkbox" id="over_t"></label></div>
+    <div class="head"><h1>Game review</h1><div class="row"><label class="sw">Sound<input type="checkbox" id="snd_t" checked></label><label class="sw">Overshoot<input type="checkbox" id="over_t"></label></div></div>
     <div class="row" style="margin-top:8px"><input id="user" placeholder="Chess.com username" style="flex:1;min-width:0"><button id="fetch">Load latest game</button></div>
     <textarea id="pgn" placeholder="Or paste a PGN here"></textarea>
     <div class="row">
@@ -136,11 +136,11 @@ const START = new Chess().fen();
 const V = {p:1,n:3,b:3,r:5,q:9,k:100};
 const NAME = {p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
 const S = d => `<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-const GRADE = {Brilliant:['!!','#00b8a9'],Great:['!','#3d7fd9'],Best:[S('M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.500l6.3-.7z'),'#5a9e3f'],Excellent:[S('M7 11v9H4v-9zM7 11l5-8q3 0 2 6h6l-2 11H7'),'#77a84f'],Good:[S('M5 13l4 4L19 7'),'#7c9a82'],Book:[S('M12 6Q8 3 3 5v14q5-2 9 1 4-3 9-1V5q-5-2-9 1v14'),'#a0805f'],Forced:[S('M4 12h15M13 6l6 6-6 6'),'#8a8f97'],Inaccuracy:['?!','#e0a100'],Miss:[S('M6 6l12 12M18 6L6 18'),'#e8664f'],Mistake:['?','#e07b1f'],Blunder:['??','#d0312d']};
+const GRADE = {Brilliant:[S('M8 5v9M8 18.5v.5M16 5v9M16 18.5v.5'),'#00b8a9'],Great:[S('M12 5v9M12 18.5v.5'),'#3d7fd9'],Best:[S('M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.5l6.3-.7z'),'#5a9e3f'],Excellent:[S('M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 2 2.6l-2.3 8a2 2 0 0 1-2 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z'),'#77a84f'],Good:[S('M5 13l4 4L19 7'),'#7c9a82'],Book:[S('M12 6Q8 3 3 5v14q5-2 9 1 4-3 9-1V5q-5-2-9 1v14'),'#a0805f'],Forced:[S('M4 12h15M13 6l6 6-6 6'),'#8a8f97'],Inaccuracy:[S('M4 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M7.5 18.5v.5M17 5v9M17 18.5v.5'),'#e0a100'],Miss:[S('M6 6l12 12M18 6L6 18'),'#e8664f'],Mistake:[S('M8.5 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M12.0 18.5v.5'),'#e07b1f'],Blunder:[S('M3 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M6.5 18.5v.5M14 8q.5-3 3.5-3t3.5 3q0 2-2 3t-1.5 3M17.5 18.5v.5'),'#d0312d']};
 const BOOK = ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3','e4 e5 Nf3 d6 d4','e4 e5 Nf3 Nf6','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4','e4 e6 d4 d5 Nc3','e4 c6 d4 d5','d4 d5 c4 e6 Nc3 Nf6','d4 d5 c4 c6 Nf3 Nf6','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6','d4 Nf6 c4 e6 Nc3 Bb4','d4 d5 Bf4','c4 e5','Nf3 d5 g3'].map(l=>l+' ');
 const $id = id => document.getElementById(id);
 
-const board = Chessboard('board',{position:START,moveSpeed:260,snapSpeed:120,draggable:true,onDrop:tryMove,onSnapEnd:()=>{if(tried) board.position(tried);},pieceTheme:'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'});
+const board = Chessboard('board',{position:START,moveSpeed:520,snapSpeed:220,draggable:true,onDrop:tryMove,onSnapEnd:()=>{if(tried) board.position(tried);},pieceTheme:'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'});
 let plies=[], positions=[], cur=0, flipped=false, timer=null, run=0, engine=null, headers={};
 
 /* ---------- engine ---------- */
@@ -287,7 +287,7 @@ function overlay(){
   if(p&&p.grade){
     if(p.loss>=.02) h+=`<svg viewBox="0 0 8 8">${arrow(p.best,'#5a9e3f')}</svg>`;
     const [x,y]=xy(p.to), [icon,c]=GRADE[p.grade];
-    h+=`<div class="badge" style="left:${Math.min(96.7,(x+1)*12.5)}%;top:${Math.max(3.3,y*12.5)}%;background:linear-gradient(135deg,#fff6,transparent 60%),${c};box-shadow:0 0 14px 3px ${c}">${icon}</div>`;
+    h+=`<div class="badge" style="left:${Math.min(96.7,(x+1)*12.5)}%;top:${Math.max(3.3,y*12.5)}%;background:${c}">${icon}</div>`;
   }
   $id('over').innerHTML=h;
 }
@@ -302,12 +302,14 @@ function graph(){
   $id('graph').innerHTML=`<polygon fill="#c4c7cc" points="0,100 ${pts} 100,100"/><path d="M0 50H100" stroke="#999" stroke-width=".5"/><path d="M${cur/n*100} 0V100" stroke="#d0312d" vector-effect="non-scaling-stroke" stroke-width="2"/>`;
 }
 function go(i){
+  const was=cur;
   cur=Math.max(0,Math.min(plies.length,i));
+  if(cur!==was) later(plies[cur>was?cur-1:cur]);
   board.position(cur?plies[cur-1].after:(plies[0]?plies[0].before:START));
   overlay();
   if(!positions.length) return;
   const e=positions[cur].lines[0];
-  $id('fill').style.height=win(e.cp)*100+'%';
+  setBar(win(e.cp));
   $id('bar').title=show(e);
   const c=$id('coach');
   const h0=c.offsetHeight;
@@ -324,9 +326,10 @@ function go(i){
     board.position(p.before);
     let k=0;
     timer=setInterval(()=>{
-      if(k<pv.length && uci(g,pv[k++])) board.position(g.fen());
+      let m;
+      if(k<pv.length && (m=uci(g,pv[k++]))){ board.position(g.fen()); later(m); }
       else { stop(); go(cur); }
-    },750);
+    },1100);
   };
 }
 function stop(){ clearInterval(timer); timer=null; setPlay(false); }
@@ -370,7 +373,7 @@ async function review(){
     positions=found;
     plies.forEach((_,i)=>grade(i));
     lists(); $id('results').hidden=false; remember(); toast('Review complete',`${plies.filter(p=>p.grade==='Brilliant').length} brilliant, ${plies.filter(p=>p.grade==='Blunder').length} blunders`,'#5a9e3f',GRADE.Good[0]); status.textContent=`Reviewed by ${name}`+(headers.Result?`. Result: ${headers.Result}`:''); go(0);
-  }catch(err){ status.textContent=err.message; toast('Review failed',err.message,'#d0312d','!'); }
+  }catch(err){ status.textContent=err.message; toast('Review failed',err.message,'#d0312d',GRADE.Great[0]); }
   prog.hidden=true;
 }
 function names(){
@@ -397,7 +400,7 @@ $id('play').onclick=()=>{
   if(timer) return stop();
   if(cur>=plies.length) go(0);
   setPlay(true);
-  timer=setInterval(()=>cur<plies.length?go(cur+1):stop(),1100);
+  timer=setInterval(()=>cur<plies.length?go(cur+1):stop(),1500);
 };
 $id('flip').onclick=e=>{ e.currentTarget.firstElementChild.style.rotate=flipped?'0deg':'180deg'; flipped=!flipped; board.flip(); names(); overlay(); };
 $id('moves').onclick=e=>{const b=e.target.closest('button'); if(b){stop(); go(+b.dataset.i);}};
@@ -424,14 +427,14 @@ function tryMove(from,to){
   const g=new Chess(cur?plies[cur-1].after:plies[0].before), s=g.turn()==='w'?1:-1;
   const m=g.move({from,to,promotion:'q'});
   if(!m) return 'snapback';
-  tried=g.fen(); busy=true; $id('over').innerHTML='';
+  later(m); tried=g.fen(); busy=true; $id('over').innerHTML='';
   const base=positions[cur].lines[0], id=run;
   analyse(tried,+$id('depth').value).then(res=>{
     busy=false; if(id!==run) return;
     const e=res.lines[0], side=cp=>s>0?win(cp):1-win(cp), loss=side(base.cp)-side(e.cp);
     const k=loss<.02?'Excellent':loss<.05?'Good':loss<.1?'Inaccuracy':loss<.2?'Mistake':'Blunder';
     toast(`Your ${m.san}: ${k}`,`Evaluation ${show(e)}. Press an arrow to return.`,GRADE[k][1],GRADE[k][0]);
-    $id('fill').style.height=win(e.cp)*100+'%';
+    setBar(win(e.cp));
   });
 }
 addEventListener('pointermove',e=>document.body.style.setProperty('--tilt',Math.max(-22,Math.min(22,e.movementX*1.6))+'deg'));
@@ -448,6 +451,7 @@ function toast(title,sub,color,icon){
   t.innerHTML=`<span class="g" style="background:${color}">${icon}</span><div><b></b><small></small></div>`;
   t.querySelector('b').textContent=title; t.querySelector('small').textContent=sub;
   const box=$id('toasts'); box.append(t);
+  sfx('notify',.5);
   if(box.children.length>4) box.firstChild.remove();
   const bye=dir=>{t.style.transform=`translateX(${dir*420}px) rotate(${dir*14}deg)`; t.style.opacity=0; setTimeout(()=>{t.remove();layout();},350);};
   let x0=null,dx=0,v=0,last=0;
@@ -480,6 +484,38 @@ const sw=$id('over_t');
 try{sw.checked=localStorage.getItem('overshoot')!=='0';}catch(e){sw.checked=true;}
 const ease=()=>{document.documentElement.classList.toggle('over',sw.checked); try{localStorage.setItem('overshoot',sw.checked?'1':'0');}catch(e){}};
 sw.onchange=ease; ease();
+
+/* ---------- sound ---------- */
+const CC='https://images.chesscomfiles.com/chess-themes/sounds/_MP3_/default/', UI='https://cdn.jsdelivr.net/npm/uisfx/sounds/minimal/';
+const bank=Object.fromEntries(Object.entries({move:CC+'move-self.mp3',capture:CC+'capture.mp3',notify:CC+'notify.mp3',hover:UI+'hover.mp3',click:UI+'press.mp3'}).map(([k,u])=>{const a=new Audio(u); a.preload='auto'; return [k,a];}));
+function sfx(k,vol=1){
+  if(!$id('snd_t').checked) return;
+  const a=bank[k].cloneNode(); a.volume=vol; a.play().catch(()=>{});
+}
+var soundTimer;
+// play when the piece lands
+function later(m){ clearTimeout(soundTimer); if(m) soundTimer=setTimeout(()=>sfx(m.captured?'capture':'move'),420); }
+const HOT='button,select,input[type=checkbox],#graph,.toast';
+addEventListener('pointerover',e=>{const el=e.target.closest(HOT); if(el&&!el.contains(e.relatedTarget)) sfx('hover',.35);});
+addEventListener('click',e=>{if(e.target.closest(HOT)) sfx('click',.6);},true);
+try{$id('snd_t').checked=localStorage.getItem('sound')!=='0';}catch(e){}
+$id('snd_t').onchange=e=>{try{localStorage.setItem('sound',e.target.checked?'1':'0');}catch(x){}};
+
+/* ---------- smoothness and liquid bar ---------- */
+$.easing.swing=t=>t<.5?4*t*t*t:1-Math.pow(2-2*t,3)/2;
+var level=.5, target=.5, vel=0, then=0;
+function setBar(v){ target=v; }
+function liquid(t){
+  const dt=Math.min(.033,(t-then)/1000||.016), calm=matchMedia('(prefers-reduced-motion:reduce)').matches; then=t;
+  vel+=((target-level)*30-vel*($id('over_t').checked?3.5:9))*dt; level+=vel*dt;
+  if(calm){level=target; vel=0;}
+  const amp=calm?0:.4+Math.min(2.4,Math.abs(vel)*8);
+  const wave=(shift,speed)=>{let d='M0 100'; for(let x=0;x<=30;x+=3) d+=`L${x} ${100-level*100+Math.sin(x/30*6.28+t*speed+shift)*amp}`; return d+'L30 100Z';};
+  $id('fill').setAttribute('d',wave(0,.0025)); $id('back').setAttribute('d',wave(2,-.0035));
+  requestAnimationFrame(liquid);
+}
+requestAnimationFrame(liquid);
+for(const [id,d] of [['go','M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.5l6.3-.7z'],['fetch','M12 3v12M7 10l5 5 5-5M5 21h14'],['sample','M8 5v14l11-7z']]) $id(id).insertAdjacentHTML('afterbegin',S(d));
 
 addEventListener('dragover',e=>{e.preventDefault(); document.body.classList.add('drag');});
 addEventListener('dragleave',e=>{if(!e.relatedTarget) document.body.classList.remove('drag');});
